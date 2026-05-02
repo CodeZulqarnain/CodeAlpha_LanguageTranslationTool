@@ -4,110 +4,199 @@ import streamlit.components.v1 as components
 import json
 import re
 
-# -----------------------------
+# ======================================================
 # Page Configuration
-# -----------------------------
+# ======================================================
 st.set_page_config(
-    page_title="Language Translation Tool",
+    page_title="AI Language Translation Tool",
     page_icon="🌍",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
 
-# -----------------------------
-# Custom CSS
-# -----------------------------
+# ======================================================
+# CSS Styling Only - No Visible HTML
+# ======================================================
 st.markdown(
     """
     <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', sans-serif;
+    }
+
     .stApp {
-        background: linear-gradient(135deg, #e3f2fd 0%, #f8fbff 50%, #ffffff 100%);
+        background:
+            radial-gradient(circle at top left, rgba(59, 130, 246, 0.35), transparent 30%),
+            radial-gradient(circle at top right, rgba(236, 72, 153, 0.30), transparent 30%),
+            radial-gradient(circle at bottom left, rgba(20, 184, 166, 0.28), transparent 30%),
+            linear-gradient(135deg, #020617 0%, #0f172a 45%, #1e1b4b 100%);
+        color: #ffffff;
     }
 
-    .main-header {
+    [data-testid="stHeader"] {
+        background: rgba(0, 0, 0, 0);
+    }
+
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+        max-width: 1200px;
+    }
+
+    h1 {
+        font-size: 3.2rem !important;
+        font-weight: 900 !important;
+        letter-spacing: -1.5px !important;
+        text-align: center !important;
+        background: linear-gradient(90deg, #38bdf8, #a78bfa, #f472b6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        padding-bottom: 10px;
+    }
+
+    h2, h3 {
+        color: #ffffff !important;
+        font-weight: 800 !important;
+    }
+
+    p, label, span {
+        color: #e5e7eb !important;
+    }
+
+    div[data-testid="stCaptionContainer"] p {
         text-align: center;
-        padding: 25px;
-        border-radius: 20px;
-        background: linear-gradient(135deg, #1565c0, #42a5f5);
-        color: white;
-        margin-bottom: 30px;
-        box-shadow: 0 8px 25px rgba(21, 101, 192, 0.25);
+        color: #cbd5e1 !important;
+        font-size: 1.05rem;
     }
 
-    .main-title {
-        font-size: 45px;
-        font-weight: 800;
-        margin-bottom: 8px;
-    }
-
-    .main-subtitle {
-        font-size: 18px;
-        opacity: 0.95;
-    }
-
-    .feature-card {
-        background-color: white;
-        padding: 22px;
-        border-radius: 18px;
-        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
-        border: 1px solid #e3f2fd;
-        margin-bottom: 18px;
-    }
-
-    .output-card {
-        background-color: #ffffff;
-        padding: 22px;
-        border-radius: 18px;
-        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
-        border-left: 6px solid #1565c0;
-        margin-top: 20px;
-    }
-
-    .small-info {
-        color: #455a64;
-        font-size: 15px;
-    }
-
-    .footer {
-        text-align: center;
-        color: #607d8b;
+    div[data-testid="stMetric"] {
+        background: rgba(255, 255, 255, 0.10);
         padding: 20px;
-        font-size: 15px;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+        backdrop-filter: blur(14px);
     }
 
-    div.stButton > button {
-        background: linear-gradient(135deg, #1565c0, #42a5f5);
-        color: white;
-        border-radius: 12px;
+    div[data-testid="stMetric"] label {
+        color: #cbd5e1 !important;
+        font-weight: 700 !important;
+    }
+
+    div[data-testid="stMetricValue"] {
+        color: #ffffff !important;
+        font-weight: 900 !important;
+    }
+
+    section[data-testid="stSidebar"] {
+        background: #0f172a;
+    }
+
+    .stTextArea textarea {
+        background: rgba(15, 23, 42, 0.88) !important;
+        color: #f8fafc !important;
+        border: 1px solid rgba(148, 163, 184, 0.35) !important;
+        border-radius: 18px !important;
+        font-size: 16px !important;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+    }
+
+    .stTextArea textarea:focus {
+        border: 1px solid rgba(56, 189, 248, 0.9) !important;
+        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16) !important;
+    }
+
+    div[data-baseweb="select"] > div {
+        background: rgba(15, 23, 42, 0.88) !important;
+        color: white !important;
+        border: 1px solid rgba(148, 163, 184, 0.35) !important;
+        border-radius: 16px !important;
+        min-height: 48px;
+    }
+
+    div[data-baseweb="select"] span {
+        color: white !important;
+    }
+
+    label {
+        font-weight: 800 !important;
+        color: #f8fafc !important;
+    }
+
+    .stButton > button {
         border: none;
-        padding: 12px 24px;
-        font-size: 17px;
-        font-weight: 600;
-        width: 100%;
-        transition: 0.3s;
-    }
-
-    div.stButton > button:hover {
-        background: linear-gradient(135deg, #0d47a1, #1976d2);
+        border-radius: 16px;
+        padding: 0.85rem 1.1rem;
+        font-size: 16px;
+        font-weight: 900;
         color: white;
-        transform: scale(1.01);
+        background: linear-gradient(135deg, #2563eb, #7c3aed, #db2777);
+        box-shadow: 0 16px 38px rgba(124, 58, 237, 0.38);
+        transition: all 0.25s ease;
     }
 
-    textarea {
-        border-radius: 12px !important;
+    .stButton > button:hover {
+        transform: translateY(-2px) scale(1.01);
+        box-shadow: 0 22px 48px rgba(124, 58, 237, 0.55);
+        color: white;
     }
 
-    .stSelectbox label, .stTextArea label {
-        font-weight: 600;
-        color: #263238;
+    .stDownloadButton > button {
+        border: none;
+        border-radius: 16px;
+        padding: 0.85rem 1.1rem;
+        font-size: 16px;
+        font-weight: 900;
+        color: white;
+        background: linear-gradient(135deg, #059669, #14b8a6);
+        box-shadow: 0 16px 38px rgba(20, 184, 166, 0.32);
+        transition: all 0.25s ease;
+    }
+
+    .stDownloadButton > button:hover {
+        transform: translateY(-2px);
+        color: white;
+    }
+
+    div[data-testid="stExpander"] {
+        background: rgba(255, 255, 255, 0.10);
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+    }
+
+    div[data-testid="stExpander"] summary {
+        color: #ffffff !important;
+        font-weight: 800;
+    }
+
+    .stAlert {
+        border-radius: 16px;
+    }
+
+    hr {
+        border-color: rgba(255,255,255,0.15);
+    }
+
+    code {
+        color: #bae6fd !important;
+    }
+
+    @media screen and (max-width: 768px) {
+        h1 {
+            font-size: 2.2rem !important;
+        }
     }
     </style>
     """,
     unsafe_allow_html=True
 )
 
-# -----------------------------
-# Language Dictionary
-# -----------------------------
+# ======================================================
+# Languages
+# ======================================================
 languages = {
     "Auto Detect": "auto",
     "Roman Urdu": "roman_urdu",
@@ -138,24 +227,21 @@ target_languages = {
     if key not in ["Auto Detect", "Roman Urdu"]
 }
 
-# -----------------------------
+# ======================================================
 # Roman Urdu Helper
-# -----------------------------
+# ======================================================
 def roman_urdu_basic_translate(text):
-    """
-    Basic helper for common Roman Urdu phrases.
-    This is not a full AI model but improves common Roman Urdu translation.
-    """
-
     original_text = text
     text = text.lower().strip()
 
     phrase_dictionary = {
         "assalam o alaikum": "peace be upon you",
         "salam": "hello",
+        "hello": "hello",
         "aap kaise hain": "how are you",
         "ap kaise hain": "how are you",
         "tum kaise ho": "how are you",
+        "kya haal hai": "how are you",
         "main theek hoon": "I am fine",
         "mein theek hoon": "I am fine",
         "mai theek hoon": "I am fine",
@@ -168,7 +254,6 @@ def roman_urdu_basic_translate(text):
         "aap ka naam kya hai": "what is your name",
         "ap ka naam kya hai": "what is your name",
         "mera naam": "my name is",
-        "kya haal hai": "how are you",
         "sab theek hai": "everything is fine",
         "main ghar ja raha hoon": "I am going home",
         "mein ghar ja raha hoon": "I am going home",
@@ -187,11 +272,9 @@ def roman_urdu_basic_translate(text):
         "khuda hafiz": "goodbye"
     }
 
-    # Direct phrase match
     if text in phrase_dictionary:
         return phrase_dictionary[text]
 
-    # Pattern-based examples
     match = re.match(r"mera naam (.+) hai", text)
     if match:
         name = match.group(1).strip().title()
@@ -212,7 +295,6 @@ def roman_urdu_basic_translate(text):
         place = match.group(1).strip()
         return f"I am going to {place}"
 
-    # Word-level fallback
     word_dictionary = {
         "main": "I",
         "mein": "I",
@@ -223,6 +305,8 @@ def roman_urdu_basic_translate(text):
         "ap": "you",
         "kaise": "how",
         "kese": "how",
+        "kesay": "how",
+        "kaisay": "how",
         "hain": "are",
         "ho": "are",
         "theek": "fine",
@@ -265,169 +349,208 @@ def roman_urdu_basic_translate(text):
 
     translated = " ".join(translated_words)
 
-    # If nothing changed, return original
     if translated.lower() == original_text.lower():
         return original_text
 
     return translated
 
-
-# -----------------------------
+# ======================================================
 # Translation Function
-# -----------------------------
+# ======================================================
 def translate_text(text, source_language, target_language):
     source_code = languages[source_language]
     target_code = target_languages[target_language]
 
-    # Roman Urdu special handling
     if source_language == "Roman Urdu":
         try:
-            # First try Google auto detection
             google_result = GoogleTranslator(
                 source="auto",
                 target="en"
             ).translate(text)
 
-            # If Google gives useful result
             if google_result and google_result.strip().lower() != text.strip().lower():
                 english_text = google_result
             else:
                 english_text = roman_urdu_basic_translate(text)
 
-        except:
+        except Exception:
             english_text = roman_urdu_basic_translate(text)
 
-        # If target is English, return directly
         if target_code == "en":
             return english_text
 
-        # If target is another language, translate English result to target language
         return GoogleTranslator(
             source="en",
             target=target_code
         ).translate(english_text)
 
-    # Normal translation
     return GoogleTranslator(
         source=source_code,
         target=target_code
     ).translate(text)
 
-
-# -----------------------------
-# Copy Button Function
-# -----------------------------
+# ======================================================
+# Copy Button
+# ======================================================
 def copy_button(text):
-    text_json = json.dumps(text)
+    safe_text = json.dumps(text)
 
     components.html(
         f"""
-        <div>
-            <button 
-                onclick='navigator.clipboard.writeText({text_json}); 
-                document.getElementById("copy-msg").innerHTML="Copied successfully!";'
-                style="
-                    background: linear-gradient(135deg, #2e7d32, #66bb6a);
-                    color: white;
-                    border: none;
-                    padding: 12px 22px;
-                    border-radius: 10px;
-                    cursor: pointer;
-                    font-size: 16px;
-                    font-weight: 600;
-                    margin-top: 10px;
-                ">
-                📋 Copy Translated Text
-            </button>
-            <p id="copy-msg" style="color: #2e7d32; font-weight: 600; margin-top: 8px;"></p>
-        </div>
+        <button 
+            onclick='navigator.clipboard.writeText({safe_text});
+            document.getElementById("msg").innerHTML="Copied successfully!";'
+            style="
+                width: 100%;
+                background: linear-gradient(135deg, #16a34a, #14b8a6);
+                color: white;
+                border: none;
+                padding: 14px 18px;
+                border-radius: 16px;
+                cursor: pointer;
+                font-size: 16px;
+                font-weight: 800;
+                box-shadow: 0 14px 32px rgba(20,184,166,0.28);
+            ">
+            📋 Copy Translated Text
+        </button>
+        <p id="msg" style="
+            color: #86efac;
+            font-size: 14px;
+            font-weight: 700;
+            margin-top: 10px;
+            text-align: center;
+            font-family: Arial;
+        "></p>
         """,
         height=90
     )
 
-
-# -----------------------------
-# Header
-# -----------------------------
-st.markdown(
-    """
-    <div class="main-header">
-        <div class="main-title">🌍 Language Translation Tool</div>
-        <div class="main-subtitle">
-            Translate text between multiple languages with Roman Urdu support
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True
-)
-
-# -----------------------------
+# ======================================================
 # Session State
-# -----------------------------
+# ======================================================
 if "translated_text" not in st.session_state:
     st.session_state.translated_text = ""
 
 if "history" not in st.session_state:
     st.session_state.history = []
 
-# -----------------------------
-# Main Layout
-# -----------------------------
-left_col, right_col = st.columns([1, 1])
+if "input_text" not in st.session_state:
+    st.session_state.input_text = ""
+
+def clear_text():
+    st.session_state.input_text = ""
+    st.session_state.translated_text = ""
+
+# ======================================================
+# Header
+# ======================================================
+st.title("🌍 AI Language Translation Tool")
+
+st.caption(
+    "A modern, professional translation web app built with Python, Streamlit, and AI-powered translation."
+)
+
+st.write("")
+
+# ======================================================
+# Feature Metrics
+# ======================================================
+metric_col1, metric_col2, metric_col3, metric_col4 = st.columns(4)
+
+with metric_col1:
+    st.metric("⚡ Speed", "Fast")
+
+with metric_col2:
+    st.metric("🌐 Languages", "20+")
+
+with metric_col3:
+    st.metric("🇵🇰 Roman Urdu", "Supported")
+
+with metric_col4:
+    st.metric("📋 Copy", "Enabled")
+
+st.write("")
+st.divider()
+
+# ======================================================
+# Main UI
+# ======================================================
+left_col, right_col = st.columns(2, gap="large")
 
 with left_col:
-    st.markdown('<div class="feature-card">', unsafe_allow_html=True)
-    st.subheader("📝 Enter Text")
+    st.subheader("📝 Input Text")
 
     input_text = st.text_area(
-        "Type or paste your text here:",
-        height=230,
-        placeholder="Example: aap kaise hain"
+        "Write or paste your text here",
+        height=260,
+        placeholder="Example: aap kaise hain",
+        key="input_text"
     )
 
     source_language = st.selectbox(
-        "Select Source Language:",
+        "Select Source Language",
         list(languages.keys()),
         index=0
     )
 
-    st.markdown("</div>", unsafe_allow_html=True)
+    st.info(
+        f"Characters typed: {len(st.session_state.input_text)}\n\n"
+        "Tip: For text like 'aap kaise hain', select Roman Urdu."
+    )
 
 with right_col:
-    st.markdown('<div class="feature-card">', unsafe_allow_html=True)
-    st.subheader("⚙️ Translation Settings")
+    st.subheader("🎯 Translation Output")
 
     target_language = st.selectbox(
-        "Select Target Language:",
+        "Select Target Language",
         list(target_languages.keys()),
         index=list(target_languages.keys()).index("English")
     )
 
-    st.markdown(
-        """
-        <p class="small-info">
-        Tip: For Roman Urdu like <b>"aap kaise hain"</b>, select 
-        <b>Roman Urdu</b> as the source language.
-        </p>
-        """,
-        unsafe_allow_html=True
+    st.text_area(
+        "Translated result",
+        value=st.session_state.translated_text if st.session_state.translated_text else "Your translated text will appear here...",
+        height=260
     )
 
-    st.markdown("</div>", unsafe_allow_html=True)
+    if st.session_state.translated_text:
+        st.success("Translation completed successfully!")
 
-# -----------------------------
-# Translate Button
-# -----------------------------
-translate_clicked = st.button("🚀 Translate Text")
+# ======================================================
+# Action Buttons
+# ======================================================
+st.write("")
 
+button_col1, button_col2, button_col3 = st.columns([2, 1, 1], gap="medium")
+
+with button_col1:
+    translate_clicked = st.button("🚀 Translate Text", use_container_width=True)
+
+with button_col2:
+    st.button("🧹 Clear", use_container_width=True, on_click=clear_text)
+
+with button_col3:
+    st.download_button(
+        label="⬇️ Download",
+        data=st.session_state.translated_text if st.session_state.translated_text else "No translation available yet.",
+        file_name="translated_text.txt",
+        mime="text/plain",
+        use_container_width=True,
+        disabled=False if st.session_state.translated_text else True
+    )
+
+# ======================================================
+# Translation Logic
+# ======================================================
 if translate_clicked:
-    if input_text.strip() == "":
-        st.warning("Please enter some text to translate.")
+    if st.session_state.input_text.strip() == "":
+        st.warning("Please enter text before translating.")
     else:
         try:
-            with st.spinner("Translating... Please wait."):
+            with st.spinner("Translating your text..."):
                 result = translate_text(
-                    input_text,
+                    st.session_state.input_text,
                     source_language,
                     target_language
                 )
@@ -437,57 +560,34 @@ if translate_clicked:
             st.session_state.history.insert(
                 0,
                 {
-                    "input": input_text,
+                    "input": st.session_state.input_text,
                     "output": result,
                     "source": source_language,
                     "target": target_language
                 }
             )
 
-            st.success("Translation completed successfully!")
+            st.rerun()
 
         except Exception as e:
-            st.error("Translation failed. Please check your internet connection or try another language.")
+            st.error("Translation failed. Please check your internet connection and try again.")
             st.write("Error details:", e)
 
-# -----------------------------
-# Output Section
-# -----------------------------
-st.markdown('<div class="output-card">', unsafe_allow_html=True)
-st.subheader("✅ Translated Text")
-
-translated_output = st.text_area(
-    "Output:",
-    value=st.session_state.translated_text if st.session_state.translated_text else "Your translated text will appear here...",
-    height=180
-)
-
+# ======================================================
+# Copy Button
+# ======================================================
 if st.session_state.translated_text:
-    copy_button(st.session_state.translated_text)
+    st.write("")
+    copy_col1, copy_col2, copy_col3 = st.columns([1, 2, 1])
+    with copy_col2:
+        copy_button(st.session_state.translated_text)
 
-st.markdown("</div>", unsafe_allow_html=True)
-
-# -----------------------------
-# Translation History
-# -----------------------------
-if st.session_state.history:
-    st.markdown("---")
-    st.subheader("📚 Translation History")
-
-    for index, item in enumerate(st.session_state.history[:5], start=1):
-        with st.expander(f"{index}. {item['source']} → {item['target']}"):
-            st.write("**Input:**")
-            st.write(item["input"])
-            st.write("**Translation:**")
-            st.write(item["output"])
-
-# -----------------------------
+# ======================================================
 # Roman Urdu Examples
-# -----------------------------
-st.markdown("---")
-
+# ======================================================
+st.write("")
 with st.expander("💡 Roman Urdu Examples You Can Test"):
-    st.write("Try these examples by selecting **Roman Urdu** as source and **English** as target:")
+    st.write("Select **Roman Urdu** as source language and **English** as target language.")
     st.code(
         """
 aap kaise hain
@@ -500,15 +600,26 @@ allah hafiz
         """
     )
 
-# -----------------------------
+# ======================================================
+# Translation History
+# ======================================================
+if st.session_state.history:
+    st.write("")
+    st.subheader("📚 Recent Translation History")
+
+    for index, item in enumerate(st.session_state.history[:5], start=1):
+        with st.expander(f"{index}. {item['source']} → {item['target']}"):
+            st.write("**Input Text:**")
+            st.write(item["input"])
+            st.write("**Translated Text:**")
+            st.write(item["output"])
+
+# ======================================================
 # Footer
-# -----------------------------
-st.markdown(
-    """
-    <div class="footer">
-        Developed by <b>CodeZulqarnain</b> as part of <b>CodeAlpha Artificial Intelligence Internship</b><br>
-        Built with Python, Streamlit and deep-translator
-    </div>
-    """,
-    unsafe_allow_html=True
+# ======================================================
+st.divider()
+
+st.caption(
+    "Developed by **Zulqarnain Mohi ud Din** as part of the **CodeAlpha Artificial Intelligence Internship** | "
+    "Source Code at: **CodeZulqarnain**"
 )
